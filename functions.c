@@ -59,6 +59,55 @@ static int has_number_syntax(const char *text)
     return *text == '\0';
 }
 
+static ReadStatus parse_measurement_text(const char *text, double *value)
+{
+    char buffer[LINE_BUFFER_SIZE];
+    char *end = NULL;
+    char *tail = NULL;
+    double parsed = 0.0;
+
+    if (strlen(text) >= sizeof(buffer)) {
+        return READ_ERROR_TOO_LONG;
+    }
+    strcpy(buffer, text);
+    trim_in_place(buffer);
+    if (buffer[0] == '\0') {
+        return READ_ERROR_SYNTAX;
+    }
+
+    errno = 0;
+    parsed = strtod(buffer, &end);
+    if (end == buffer) {
+        return READ_ERROR_SYNTAX;
+    }
+
+    tail = end;
+    while (*tail != '\0' && isspace((unsigned char)*tail)) {
+        tail++;
+    }
+    if (*tail != '\0') {
+        return READ_ERROR_TRAILING;
+    }
+    if (!has_number_syntax(buffer)) {
+        if (!isfinite(parsed)) {
+            return READ_ERROR_NOT_FINITE;
+        }
+        return READ_ERROR_SYNTAX;
+    }
+    if (!isfinite(parsed)) {
+        return READ_ERROR_NOT_FINITE;
+    }
+
+    *value = parsed;
+    if (parsed < X_DOMAIN_MIN) {
+        return READ_ERROR_DOMAIN;
+    }
+    if (parsed > X_SENSOR_MAX) {
+        return READ_ERROR_RANGE;
+    }
+    return READ_OK;
+}
+
 ControlSettings default_control_settings(void)
 {
     ControlSettings settings;
@@ -176,9 +225,39 @@ int parse_number(const char *text, double *value)
 
 ReadStatus read_next_measurement(FILE *stream, double *x, int *line_number)
 {
-    (void)stream;
-    (void)x;
-    (void)line_number;
+    char line[LINE_BUFFER_SIZE];
+    char *text = NULL;
+    ReadStatus status = READ_OK;
+    int has_newline = 0;
+    int ch = 0;
+
+    if (stream == NULL || x == NULL || line_number == NULL) {
+        return READ_EOF;
+    }
+
+    while (fgets(line, sizeof(line), stream) != NULL) {
+        (*line_number)++;
+        has_newline = strchr(line, '\n') != NULL;
+        if (!has_newline && !feof(stream)) {
+            while ((ch = fgetc(stream)) != '\n' && ch != EOF) {
+            }
+            return READ_ERROR_TOO_LONG;
+        }
+
+        text = line;
+        if (*line_number == 1 && (unsigned char)text[0] == 0xEF &&
+            (unsigned char)text[1] == 0xBB && (unsigned char)text[2] == 0xBF) {
+            text += 3;
+        }
+        trim_in_place(text);
+        if (text[0] == '\0' || text[0] == '#') {
+            continue;
+        }
+
+        status = parse_measurement_text(text, x);
+        return status;
+    }
+
     return READ_EOF;
 }
 
