@@ -1,0 +1,7 @@
+monitor
+monitor.exe
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
