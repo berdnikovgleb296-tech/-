@@ -6,11 +6,13 @@
 
 **Назначение:** программа на языке C читает показания датчика содержания примеси $X$ (в процентах), рассчитывает индикатор технологического процесса $Q = f(X)$, выполняет оперативный контроль отклонения от номинала $Q_0 = 50.00$, накапливает массив $Q[]$ и рассчитывает статистические характеристики по интервалу $Q[1..23]$.
 
-Выполнены этапы **КТ1–КТ3**, **статистический анализ (этап 4 КП)** и модульная организация программы по практикуму «Исследователь. Модульная программа на C» (этапы 1–8 включительно): проект `C_Modular`, заголовочные файлы и исходники в папках `Headers/` и `Source/`, файлы Visual Studio `.sln`, `.vcxproj`, `.vcxproj.filters`, модули `calculations`, `dynamic_array` и `statistics`.
+Выполнены этапы **КТ1–КТ3**, **статистический анализ (этап 4 КП)** и модульная организация программы по практикуму «Исследователь. Модульная программа на C» (этапы 1–8 включительно): проект `C_Modular`, заголовочные файлы и исходники в папках `Headers/` и `Source/`, файлы Visual Studio `.sln`, `.vcxproj`, `.vcxproj.filters`, модули `app`, `interface`, `monitoring`, `calculations`, `dynamic_array` и `statistics`.
 
-Накопление показаний $Q$ и статистический анализ работают на **динамическом массиве** (`dynamic_array.c/header`), реализованном независимо от остальной программы (по материалу лабораторной работы «Динамический массив»): буфер расширяется при добавлении каждого измерения, поэтому объём накопленных данных не ограничен числом 60.
+Накопление показаний $Q$ и статистический анализ работают на **динамическом массиве** (`dynamic_array.c/h`), реализованном независимо от остальной программы (по материалу лабораторной работы «Динамический массив»): буфер расширяется при добавлении каждого измерения, поэтому объём накопленных данных не ограничен числом 60.
 
-Все блок-схемы алгоритмов выполнены **только в формате draw.io** и лежат в папке `docs/` (файлы `*.drawio`). Разделы «Этап 3. Потоковый мониторинг и настройка программы» и «Этап 4. Статистический анализ» с описанием изменений, проверок и связей модулей приведены ниже.
+Код оформлен по правилам `CodeStyle`: отступы табуляцией, строки не длиннее 115 символов, порядок «прототипы → `main` → определения функций», блочные комментарии перед каждой функцией, комментарии к `case`, имена указателей с `ptr_`, константы `#define` заглавными буквами, файлы разделены на модули (в каждом не более 300 строк кода).
+
+Все блок-схемы выполнены **в draw.io**: исходники лежат в `docs/*.drawio`, а в README они вставлены как **картинки PNG, экспортированные из draw.io** (`docs/data_flow.png`, `docs/block_scheme.png`, `docs/statistics_algorithm.png`). Разделы «Этап 3. Потоковый мониторинг и настройка программы» и «Этап 4. Статистический анализ» с описанием изменений, проверок и связей модулей приведены ниже.
 
 ## Постановка задачи (вариант 18)
 
@@ -117,13 +119,19 @@ $X$ — содержание примеси в технологической у
 │       ├── C_Modular.vcxproj
 │       ├── C_Modular.vcxproj.filters
 │       ├── Headers/
+│       │   ├── app.h
 │       │   ├── calculations.h
 │       │   ├── dynamic_array.h
+│       │   ├── interface.h
+│       │   ├── monitoring.h
 │       │   └── statistics.h
 │       └── Source/
 │           ├── main.c
+│           ├── app.c
 │           ├── calculations.c
 │           ├── dynamic_array.c
+│           ├── interface.c
+│           ├── monitoring.c
 │           └── statistics.c
 ├── data/
 │   ├── empty.txt
@@ -134,8 +142,11 @@ $X$ — содержание примеси в технологической у
 │   └── one_value.txt
 └── docs/
     ├── block_scheme.drawio
+    ├── block_scheme.png
     ├── data_flow.drawio
+    ├── data_flow.png
     ├── statistics_algorithm.drawio
+    ├── statistics_algorithm.png
     └── screenshot.png
 ```
 
@@ -144,8 +155,8 @@ $X$ — содержание примеси в технологической у
 1. **Структура проекта C_Modular** — созданы решение `C_Modular.sln`, проект `C_Modular.vcxproj`, файлы `main.c`, `calculations.c`, `calculations.h`.
 2. **Заголовочный файл `calculations.h`** — содержит защиту от повторного включения `#ifndef CALCULATIONS_H`, константы, типы и объявления функций.
 3. **Файл реализации `calculations.c`** — подключает собственный заголовочный файл `calculations.h`, содержит определения функций расчёта $Q$, контроля, разбора и чтения данных.
-4. **Главный файл `main.c`** — подключает `calculations.h`, `dynamic_array.h` и `statistics.h` и использует функции модулей.
-5. **Файлы добавлены в проект** — в `C_Modular.vcxproj` включены все четыре `.c` файла и три `.h` файла; для `.c` задано `CompileAs=CompileAsC`.
+4. **Главный файл `main.c`** — подключает `app.h`, `interface.h`, `monitoring.h` и вызывает функции модулей; в нём только прототипы из заголовков, функция `main` и вызовы модулей.
+5. **Файлы добавлены в проект** — в `C_Modular.vcxproj` включены все семь `.c` файлов и шесть `.h` файлов; для `.c` задано `CompileAs=CompileAsC`.
 6. **Сборка и запуск** — проект собирается через Visual Studio / MSBuild, исполняемый файл создаётся в `C_Modular/build/x64/Debug/C_Modular.exe`.
 7. **Эксперименты с ошибками** — проверены диагностики: без `#include "calculations.h"` компилятор не видит объявлений функций; без `calculations.c` в сборке возникают ошибки компоновки об неразрешённых внешних символах; несовпадение объявления и определения диагностируется компилятором или компоновщиком. Рабочее состояние проекта восстановлено.
 8. **Физическая структура и фильтры** — исходники лежат в физической папке `Source/`, заголовки — в `Headers/`; в проекте настроен дополнительный каталог включения `$(MSBuildProjectDirectory)\Headers`; в `C_Modular.vcxproj.filters` заданы логические фильтры «Исходные файлы» и «Заголовочные файлы».
@@ -156,13 +167,19 @@ $X$ — содержание примеси в технологической у
 
 | Файл | Назначение |
 |---|---|
+| `Headers/app.h` | Константа `DEFAULT_INPUT_PATH`, перечисления `OutputMode`, `ErrorMode`, пункты меню, структура `AppSettings`, объявления `init_default_settings` и `reset_settings` |
+| `Source/app.c` | `init_default_settings` (настройки по умолчанию и пустой `DoubleArray`), `reset_settings` (освобождение массива и сброс настроек) |
+| `Headers/interface.h` | Объявления функций консольного интерфейса: ввод строки, меню, приветствие, справка, диалоги изменения настроек, переключатели режимов |
+| `Source/interface.c` | `configure_console`, `read_line`, `interface_input_eof`, `parse_menu_choice`, `print_welcome`, `print_settings`, `print_menu`, `print_usage`, `prompt_change_path`, `prompt_change_control`, `toggle_output_mode`, `toggle_error_mode`; приватные `is_blank_text` и `prompt_double_value` |
 | `Headers/calculations.h` | Константы варианта, перечисления `ControlState`, `ReadStatus`, структура `ControlSettings`, объявления функций модуля `calculations` |
 | `Source/calculations.c` | `default_control_settings`, `validate_control_settings`, `calc_q`, `check_state`, `state_name`, `q_branch_name`, `parse_number`, `read_next_measurement`, `read_status_reason` |
 | `Headers/dynamic_array.h` | Тип `DoubleArray` (указатель `data`, `size`, `capacity`) и объявления функций модуля `dynamic_array` |
 | `Source/dynamic_array.c` | `double_array_init`, `double_array_destroy`, `double_array_clear`, `double_array_reserve`, `double_array_push`, `double_array_size`, `double_array_data`, `double_array_const_data`; обработка массива: `sum_elements`, `find_element`, `delete_element` |
-| `Headers/statistics.h` | Константа `STATS_INTERVAL_LENGTH`, структура `Statistics`, объявления функций модуля `statistics` (подключает `dynamic_array.h`) |
+| `Headers/monitoring.h` | Объявления `process_file` и `show_statistics` модуля потоковой обработки и статистического вывода |
+| `Source/monitoring.c` | `process_file` (чтение файла, расчёт $Q$, контроль, накопление `Q[]` в динамическом массиве через `double_array_push`), `show_statistics` (вывод статистики), приватная `print_record_error` |
+| `Headers/statistics.h` | Константы `STATS_INTERVAL_LENGTH`, `STATS_MIN_COUNT`, структура `Statistics`, объявления функций модуля `statistics` (подключает `dynamic_array.h`) |
 | `Source/statistics.c` | `average_two`, `average_abs_increment`, `max_increment`, `min_increment`, `calculate_statistics(const DoubleArray *, Statistics *)` — каждая характеристика реализована отдельной функцией |
-| `Source/main.c` | `main`, меню, настройки, режимы, `process_file` (чтение файла и накопление `Q[]` в динамическом массиве), `show_statistics` (вывод статистики); весь диалог и вывод — только здесь |
+| `Source/main.c` | Только функция `main`: выбирает режим командной строки или интерактивное меню и вызывает функции модулей `app`, `interface`, `monitoring` |
 
 Все функции снабжены документирующими блочными комментариями (назначение, параметры, возвращаемое значение, побочные эффекты), файлы начинаются с указания автора и описания модуля.
 
@@ -197,10 +214,13 @@ $X$ — содержание примеси в технологической у
 
 | Файл | Роль | Ключевые функции | Связи |
 |---|---|---|---|
-| `Headers/calculations.h`, `Source/calculations.c` | Расчёт, контроль, чтение | `read_next_measurement`, `parse_number`, `calc_q`, `check_state`, `validate_control_settings` | Подключается в `main.c` и `statistics.c` (общих зависимостей нет; `main.c` использует тип `ControlSettings`); собственных зависимостей от других модулей проекта нет (только стандартная библиотека C) |
-| `Headers/dynamic_array.h`, `Source/dynamic_array.c` | Универсальный динамический массив `DoubleArray` | `double_array_init`, `double_array_push`, `double_array_reserve`, `double_array_const_data`, `double_array_size`, `double_array_destroy`, `sum_elements`, `find_element`, `delete_element` | Не зависит от прикладных модулей (только `stdlib.h`). Подключается в `main.c` (накопление `Q[]`) и `statistics.c` (чтение массива для расчёта) |
-| `Headers/statistics.h`, `Source/statistics.c` | Статистические характеристики | `calculate_statistics(const DoubleArray *, Statistics *)`, `average_abs_increment`, `max_increment`, `min_increment`, `average_two` | Подключает `dynamic_array.h`; использует элементы массива `DoubleArray` через `array->data` и `array->size`. Вызывается из `main.c` (`show_statistics`) |
-| `Source/main.c` | Интерфейс, настройки, сценарная логика | `main`, `process_file`, `show_statistics`, `prompt_change_control`, `prompt_change_path`, `toggle_output_mode`, `toggle_error_mode`, `reset_settings` | Единственный модуль, работающий с пользователем (`printf`/`fgets`/`puts`); подключает `calculations.h`, `dynamic_array.h`, `statistics.h` |
+| `Headers/app.h`, `Source/app.c` | Настройки приложения и пункты меню | `init_default_settings`, `reset_settings`; тип `AppSettings` | Подключает `calculations.h` и `dynamic_array.h`; используется в `main.c`, `interface.c`, `monitoring.c` |
+| `Headers/interface.h`, `Source/interface.c` | Консольный диалог и меню | `configure_console`, `read_line`, `interface_input_eof`, `parse_menu_choice`, `print_welcome`, `print_settings`, `print_menu`, `print_usage`, `prompt_change_path`, `prompt_change_control`, `toggle_output_mode`, `toggle_error_mode` | Подключает `app.h` и `calculations.h`; вызывается из `main.c`. Единственный модуль, читающий команды пользователя (`fgets`, `printf`, `puts`) |
+| `Headers/calculations.h`, `Source/calculations.c` | Расчёт, контроль, разбор и чтение записей | `read_next_measurement`, `parse_number`, `calc_q`, `check_state`, `validate_control_settings` | Не зависит от других модулей проекта (только стандартная библиотека C); используется в `monitoring.c`, `interface.c`, `statistics.c` (через `app.h`) |
+| `Headers/dynamic_array.h`, `Source/dynamic_array.c` | Универсальный динамический массив `DoubleArray` | `double_array_init`, `double_array_push`, `double_array_reserve`, `double_array_const_data`, `double_array_size`, `double_array_destroy`, `sum_elements`, `find_element`, `delete_element` | Не зависит от прикладных модулей (только `stdlib.h`). Используется в `app.c`, `monitoring.c`, `statistics.c`, `main.c` |
+| `Headers/monitoring.h`, `Source/monitoring.c` | Потоковая обработка файла и вывод статистики | `process_file`, `show_statistics`; приватная `print_record_error` | Подключает `app.h`, `calculations.h`, `dynamic_array.h`, `statistics.h`; вызывается из `main.c` |
+| `Headers/statistics.h`, `Source/statistics.c` | Статистические характеристики | `calculate_statistics(const DoubleArray *, Statistics *)`, `average_abs_increment`, `max_increment`, `min_increment`, `average_two` | Подключает `dynamic_array.h`; использует `DoubleArray` через `ptr_array->data` и `ptr_array->size`. Вызывается из `monitoring.c` (`show_statistics`) |
+| `Source/main.c` | Точка входа и сценарий работы | `main` | Подключает `app.h`, `interface.h`, `monitoring.h`; связывает модули, не содержит собственных вспомогательных функций |
 
 ## Этап 4. Статистический анализ
 
@@ -233,7 +253,7 @@ $X$ — содержание примеси в технологической у
 
 ### Организация кода
 
-Обоснование связывания модулей: динамический массив выбран как общий тип данных между потоковой обработкой и статистикой. Модуль `dynamic_array` не знает о предметной области (хранит произвольные `double`), поэтому его можно переиспользовать; модуль `calculations` не зависит от статистики; `statistics` зависит только от `dynamic_array` и интерфейса `DoubleArray`, а `main.c` связывает всё: получает `Q` от `calculations`, складывает их в `DoubleArray`, передаёт массив в `statistics` и печатает результат. Такое разделение обеспечивает слабую связность и тестируемость каждого модуля отдельно.
+Обоснование связывания модулей: динамический массив выбран как общий тип данных между потоковой обработкой и статистикой. Модуль `dynamic_array` не знает о предметной области (хранит произвольные `double`), поэтому его можно переиспользовать; модуль `calculations` не зависит от статистики; `statistics` зависит только от `dynamic_array` и интерфейса `DoubleArray`. Модуль `app` хранит общие типы настроек и операции их инициализации/сброса, `interface` ведёт диалог с пользователем, `monitoring` выполняет потоковую обработку и вывод статистики, а `main.c` связывает всё: получает `Q` от `calculations`, складывает их в `DoubleArray` через `monitoring`, передаёт массив в `statistics` и выводит результат. Такое разделение обеспечивает слабую связность, соблюдение ограничения в 300 строк кода на файл и тестируемость каждого модуля отдельно.
 
 ### Ручной расчёт статистики для малого набора (`data/stats_small.txt`)
 
@@ -293,15 +313,42 @@ $X$ — содержание примеси в технологической у
 
 ### Блок-схема алгоритма расчёта статистики
 
-Блок-схема выполнена в draw.io: [`docs/statistics_algorithm.drawio`](docs/statistics_algorithm.drawio). Файл открывается в draw.io / diagrams.net (можно редактировать).
+Блок-схема выполнена в draw.io и показана как картинка в разделе «Блок-схемы» ниже; исходник — [`docs/statistics_algorithm.drawio`](docs/statistics_algorithm.drawio).
 
-## Блок-схемы (только draw.io)
+## Блок-схемы (draw.io → PNG)
 
-Все блок-схемы проекта выполнены в редакторе draw.io и сохранены в исходном формате `.drawio`:
+Все блок-схемы выполнены в редакторе **draw.io**. Исходные файлы `.drawio` лежат в папке `docs/`, а ниже вставлены **картинки PNG, экспортированные из draw.io** (команда `draw.io.exe -x -f png -s 2 -b 12`).
 
-- [`docs/data_flow.drawio`](docs/data_flow.drawio) — две схемы преобразования данных: $X \to f(X) \to Q \to \text{CONTROL} \to \text{STATE}$ и $Q[] \to$ заданный интервал $Q[1..23] \to \text{STATISTICS}$;
-- [`docs/block_scheme.drawio`](docs/block_scheme.drawio) — блок-схема алгоритма работы программы: меню, ветвления по пунктам 0–7, обработка файла, настройки, статистика;
-- [`docs/statistics_algorithm.drawio`](docs/statistics_algorithm.drawio) — блок-схема алгоритма расчёта статистики: проверка пустого массива, проверка одного значения, выбор интервала $Q[1..23]$, вызов функций статистики и вывод результатов.
+### 1. Преобразование данных
+
+![Блок-схемы преобразования данных — экспорт из draw.io](docs/data_flow.png)
+
+Исходник draw.io: [`docs/data_flow.drawio`](docs/data_flow.drawio). Схема показывает поток $X \to f(X) \to Q \to \text{CONTROL} \to \text{STATE}$ и поток $Q[] \to$ заданный интервал $Q[1..23] \to \text{STATISTICS}$.
+
+### 2. Алгоритм работы программы
+
+![Блок-схема алгоритма работы программы — экспорт из draw.io](docs/block_scheme.png)
+
+Исходник draw.io: [`docs/block_scheme.drawio`](docs/block_scheme.drawio). Схема показывает меню, ветвления по пунктам 0–7, обработку файла, настройки, сброс и расчёт статистики.
+
+### 3. Алгоритм расчёта статистики
+
+![Блок-схема алгоритма расчёта статистики — экспорт из draw.io](docs/statistics_algorithm.png)
+
+Исходник draw.io: [`docs/statistics_algorithm.drawio`](docs/statistics_algorithm.drawio). Схема показывает проверку пустого массива, проверку одного значения, выбор интервала $Q[1..23]$, вызов `calculate_statistics` и вывод результатов.
+
+## Соответствие CodeStyle
+
+Код приведён к правилам раздела `CodeStyle` курса:
+
+- отступы — табуляция; длина строки не превышает 115 символов;
+- в `main.c` порядок «прототипы (в заголовочных файлах) → `main` → определения», собственных вспомогательных функций в `main.c` нет;
+- перед каждой функцией и в начале каждого файла — блочный комментарий с назначением, параметрами, возвращаемым значением и побочными эффектами; у всех `case` есть поясняющие комментарии;
+- имена указателей содержат префикс `ptr_` (`ptr_settings`, `ptr_array`, `ptr_values` и т. д.);
+- константы `#define` — заглавными буквами, типы `typedef` начинаются с заглавной буквы, элементы `enum` имеют уникальные префиксы;
+- «магические числа» вынесены в именованные константы (`FORMULA_NEG_SHIFT`, `STATS_MIN_COUNT`, `ARRAY_INITIAL_CAPACITY`, `CONTROL_STATE_COUNT` и др.);
+- программа разделена на модули `app`, `interface`, `monitoring`, `calculations`, `dynamic_array`, `statistics`; в каждом файле не более 300 строк кода; заголовки имеют защиту `#ifndef`, подключают собственный заголовок в `.c`;
+- файлы проекта `Source/` и `Headers/` подключены в `C_Modular.vcxproj` и распределены по фильтрам `C_Modular.vcxproj.filters`.
 
 ## Настройки и режимы
 
@@ -361,8 +408,11 @@ C_Modular\build\x64\Debug\C_Modular.exe data\valid_60.txt
 ```bash
 gcc -std=c99 -Wall -Wextra -pedantic -IC_Modular/C_Modular/Headers \
     C_Modular/C_Modular/Source/main.c \
+    C_Modular/C_Modular/Source/app.c \
     C_Modular/C_Modular/Source/calculations.c \
     C_Modular/C_Modular/Source/dynamic_array.c \
+    C_Modular/C_Modular/Source/interface.c \
+    C_Modular/C_Modular/Source/monitoring.c \
     C_Modular/C_Modular/Source/statistics.c \
     -lm -o build/monitor
 ./build/monitor data/stats_small.txt
@@ -461,8 +511,9 @@ make
 | **КТ1 — Модель и каркас программы** | README, LaTeX-формула, ограничения, ручной расчёт, блок-схемы, каркас из трёх файлов, функции с понятными именами |
 | **КТ2 — Расчёт Q и базовый контроль** | `calc_q`, `check_state`, состояния НОРМА/ПРЕДУПРЕЖДЕНИЕ/ТРЕВОГА, проверка нормального, граничного и аварийного значений |
 | **КТ3 — Потоковая обработка файла** | Чтение файла, комментарии и пустые строки, разбор и проверка записей, меню, настройки, режимы вывода и ошибок, файлы `empty.txt`, `valid_60.txt`, `small_known.txt`, `invalid.txt` |
-| **Модульная программа (этапы 1–8)** | Проект `C_Modular` (`.sln`, `.vcxproj`, `.vcxproj.filters`), физические папки `Source/` и `Headers/`, заголовки с include guard, каталог включения, фильтры, модули `calculations.c/h`, `dynamic_array.c/h`, `statistics.c/h`; функция `average_two` используется из `main.c` |
+| **Модульная программа (этапы 1–8)** | Проект `C_Modular` (`.sln`, `.vcxproj`, `.vcxproj.filters`), физические папки `Source/` и `Headers/`, заголовки с include guard, каталог включения, фильтры, модули `app`, `interface`, `monitoring`, `calculations`, `dynamic_array`, `statistics`; функция `average_two` используется при выводе статистики |
 | **Динамический массив и статистический анализ (этап 4 КП)** | Динамический массив `DoubleArray` (`dynamic_array.c/h`) с автоматическим расширением буфера, накопление `Q[]` через `double_array_push`, отдельные функции характеристик в `statistics.c`, документирующие комментарии, обработка пустого массива, одного значения и наборов < 23 / > 23 значений, ручной расчёт для `stats_small.txt`, пункт 7 главного меню, статистика в командном режиме, блок-схема в draw.io, скриншот, отдельный коммит |
+| **CodeStyle и экспорт схем** | Приведены отступы к табуляции, порядок «прототипы → `main` → определения», имена указателей с `ptr_`, комментарии к функциям и `case`, именованные константы; `main.c` разделён на модули `app`, `interface`, `monitoring` (в каждом файле ≤ 300 строк кода); блок-схемы экспортированы из draw.io в PNG и вставлены в README как картинки |
 
 ## Вариант
 
