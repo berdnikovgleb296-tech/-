@@ -14,106 +14,106 @@
 
 /*
 * Вычисляет среднее арифметическое двух чисел.
-* a, b - исходные числа.
-* Возвращает (a + b) / 2.
+* first, second - исходные числа.
+* Возвращает (first + second) / 2.
 */
-double average_two(double a, double b)
+double average_two(double first, double second)
 {
-    return (a + b) / 2.0;
+	return (first + second) / 2.0;
 }
 
 /*
 * Вычисляет средний абсолютный прирост между соседними значениями Q.
-* q_values - массив значений Q; count - число используемых значений (не менее 2).
+* ptr_q_values - массив значений Q; count - число используемых значений (не менее 2).
 * Возвращает сумму |Q[i+1] - Q[i]|, делённую на (count - 1); при count < 2 возвращает NAN.
 */
-double average_abs_increment(const double *q_values, size_t count)
+double average_abs_increment(const double *ptr_q_values, size_t count)
 {
-    double sum = 0.0;
-    size_t i = 0;
+	double sum = 0.0;
+	size_t i = 0;
 
-    if (q_values == NULL || count < 2) {
-        return NAN;
-    }
-    for (i = 0; i + 1 < count; i++) {
-        sum += fabs(q_values[i + 1] - q_values[i]);
-    }
-    return sum / (double)(count - 1);
+	if (ptr_q_values == NULL || count < STATS_MIN_COUNT) {
+		return NAN;
+	}
+	for (i = 0; i + 1 < count; i++) {
+		sum += fabs(ptr_q_values[i + 1] - ptr_q_values[i]);
+	}
+	return sum / (double)(count - 1);
 }
 
 /*
 * Находит максимальный прирост между соседними значениями Q.
-* q_values - массив значений Q; count - число используемых значений (не менее 2).
+* ptr_q_values - массив значений Q; count - число используемых значений (не менее 2).
 * Возвращает максимум разностей Q[i+1] - Q[i]; при count < 2 возвращает NAN.
 */
-double max_increment(const double *q_values, size_t count)
+double max_increment(const double *ptr_q_values, size_t count)
 {
-    double max_value = 0.0;
-    double delta = 0.0;
-    size_t i = 0;
+	double max_value = 0.0;
+	double delta = 0.0;
+	size_t i = 0;
 
-    if (q_values == NULL || count < 2) {
-        return NAN;
-    }
-    max_value = q_values[1] - q_values[0];
-    for (i = 1; i + 1 < count; i++) {
-        delta = q_values[i + 1] - q_values[i];
-        if (delta > max_value) {
-            max_value = delta;
-        }
-    }
-    return max_value;
+	if (ptr_q_values == NULL || count < STATS_MIN_COUNT) {
+		return NAN;
+	}
+	max_value = ptr_q_values[1] - ptr_q_values[0];
+	for (i = 1; i + 1 < count; i++) {
+		delta = ptr_q_values[i + 1] - ptr_q_values[i];
+		if (delta > max_value) {
+			max_value = delta;
+		}
+	}
+	return max_value;
 }
 
 /*
 * Находит минимальный прирост между соседними значениями Q.
-* q_values - массив значений Q; count - число используемых значений (не менее 2).
+* ptr_q_values - массив значений Q; count - число используемых значений (не менее 2).
 * Возвращает минимум разностей Q[i+1] - Q[i]; при count < 2 возвращает NAN.
 */
-double min_increment(const double *q_values, size_t count)
+double min_increment(const double *ptr_q_values, size_t count)
 {
-    double min_value = 0.0;
-    double delta = 0.0;
-    size_t i = 0;
+	double min_value = 0.0;
+	double delta = 0.0;
+	size_t i = 0;
 
-    if (q_values == NULL || count < 2) {
-        return NAN;
-    }
-    min_value = q_values[1] - q_values[0];
-    for (i = 1; i + 1 < count; i++) {
-        delta = q_values[i + 1] - q_values[i];
-        if (delta < min_value) {
-            min_value = delta;
-        }
-    }
-    return min_value;
+	if (ptr_q_values == NULL || count < STATS_MIN_COUNT) {
+		return NAN;
+	}
+	min_value = ptr_q_values[1] - ptr_q_values[0];
+	for (i = 1; i + 1 < count; i++) {
+		delta = ptr_q_values[i + 1] - ptr_q_values[i];
+		if (delta < min_value) {
+			min_value = delta;
+		}
+	}
+	return min_value;
 }
 
 /*
 * Рассчитывает полный набор статистических характеристик для Q[1..23].
-* array - динамический массив накопленных значений Q;
-* stats - указатель на структуру Statistics для записи результата.
+* ptr_array - динамический массив накопленных значений Q;
+* ptr_stats - указатель на структуру Statistics для записи результата.
 * Использует не более STATS_INTERVAL_LENGTH (23) первых элементов массива.
 * Побочный эффект: массив не изменяется.
 * Возвращает 1 при успешном расчёте и 0, если элементов меньше двух или указатели NULL.
 */
-int calculate_statistics(const DoubleArray *array, Statistics *stats)
+int calculate_statistics(const DoubleArray *ptr_array, Statistics *ptr_stats)
 {
-    const double *values = NULL;
-    size_t used_count = 0;
+	const double *ptr_values = NULL;
+	size_t used_count = 0;
 
-    if (array == NULL || stats == NULL || array->data == NULL || array->size < 2) {
-        return 0;
-    }
-    values = array->data;
-    used_count = array->size;
-    if (used_count > STATS_INTERVAL_LENGTH) {
-        used_count = STATS_INTERVAL_LENGTH;
-    }
-    stats->count = used_count;
-    stats->increments_count = used_count - 1;
-    stats->average_abs_increment = average_abs_increment(values, used_count);
-    stats->max_increment = max_increment(values, used_count);
-    stats->min_increment = min_increment(values, used_count);
-    return 1;
+	if (ptr_array == NULL || ptr_stats == NULL || ptr_array->data == NULL || ptr_array->size < 2) {
+		return 0;
+	}
+	ptr_values = ptr_array->data;
+	used_count = ptr_array->size;
+	if (used_count > STATS_INTERVAL_LENGTH) {
+		used_count = STATS_INTERVAL_LENGTH;
+	}
+	ptr_stats->count = used_count;
+	ptr_stats->increments_count = used_count - 1;
+	ptr_stats->average_abs_increment = average_abs_increment(ptr_values, used_count);
+	ptr_stats->max_increment = max_increment(ptr_values, used_count);
+	ptr_stats->min_increment = min_increment(ptr_values, used_count);
+	return 1;
 }
