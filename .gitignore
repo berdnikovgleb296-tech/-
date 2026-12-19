@@ -5,3 +5,6 @@ monitor.exe
 *.o
 *.pdb
 *.ilk
+build/
+C_Modular/build/
+C_Modular/.vs/
