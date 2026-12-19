@@ -1,4 +1,13 @@
+/*
+* Автор: Бердников Глеб
+*/
+/*
+* Главный модуль программы: приветствие, меню, настройки, режимы,
+* потоковая обработка файла, накопление массива Q[] и вывод статистики.
+*/
+
 #include "calculations.h"
+#include "statistics.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -25,10 +34,12 @@ typedef enum {
 } ErrorMode;
 
 typedef struct {
-    char input_path[MAX_PATH_LENGTH];
-    ControlSettings control;
-    OutputMode output_mode;
-    ErrorMode error_mode;
+    char input_path[MAX_PATH_LENGTH];              /* путь к входному файлу */
+    ControlSettings control;                       /* параметры контроля */
+    OutputMode output_mode;                        /* режим вывода измерений */
+    ErrorMode error_mode;                          /* режим обработки ошибок */
+    double q_values[MEASUREMENTS_NOMINAL];         /* накопленный массив Q[] */
+    int q_count;                                   /* число накопленных значений Q */
 } AppSettings;
 
 enum {
@@ -38,11 +49,37 @@ enum {
     MENU_CHANGE_CONTROL = 3,
     MENU_TOGGLE_OUTPUT = 4,
     MENU_TOGGLE_ERRORS = 5,
-    MENU_RESET = 6
+    MENU_RESET = 6,
+    MENU_STATISTICS = 7
 };
 
 static int input_eof = 0;
 
+static void configure_console(void);
+static int read_line(char *buffer, size_t size);
+static int is_blank_text(const char *text);
+static int parse_menu_choice(const char *text, int *value);
+static void init_default_settings(AppSettings *settings);
+static void print_welcome(void);
+static void print_settings(const AppSettings *settings);
+static void print_menu(void);
+static void print_usage(const char *program_name);
+static void print_record_error(int line_number, ReadStatus status, double x,
+                               ErrorMode error_mode);
+static int process_file(AppSettings *settings);
+static void prompt_change_path(AppSettings *settings);
+static int prompt_double_value(const char *title, double current, double *result);
+static void prompt_change_control(AppSettings *settings);
+static void toggle_output_mode(AppSettings *settings);
+static void toggle_error_mode(AppSettings *settings);
+static void reset_settings(AppSettings *settings);
+static void show_statistics(const AppSettings *settings);
+
+/*
+* Переводит консоль Windows в кодовую страницу UTF-8 для вывода русского текста.
+* Параметры: нет.
+* Возвращаемое значение: нет. Побочный эффект: меняет кодовую страницу консоли.
+*/
 static void configure_console(void)
 {
 #ifdef _WIN32
@@ -51,6 +88,12 @@ static void configure_console(void)
 #endif
 }
 
+/*
+* Читает одну строку со стандартного ввода и удаляет перевод строки.
+* buffer - буфер для строки; size - размер буфера.
+* Возвращает 1 при успехе и 0 при достижении конца ввода (EOF).
+* Побочный эффект: устанавливает флаг input_eof при EOF.
+*/
 static int read_line(char *buffer, size_t size)
 {
     size_t length = 0;
@@ -73,6 +116,11 @@ static int read_line(char *buffer, size_t size)
     return 1;
 }
 
+/*
+* Проверяет, состоит ли строка только из пробельных символов.
+* text - проверяемая строка.
+* Возвращает 1 для пустой или пробельной строки и 0 иначе.
+*/
 static int is_blank_text(const char *text)
 {
     while (*text != '\0') {
@@ -84,6 +132,11 @@ static int is_blank_text(const char *text)
     return 1;
 }
 
+/*
+* Разбирает номер пункта меню как целое число.
+* text - строка с номером; value - указатель для записи результата.
+* Возвращает 1 при успехе и 0 при некорректной записи или переполнении.
+*/
 static int parse_menu_choice(const char *text, int *value)
 {
     char *end = NULL;
@@ -104,23 +157,40 @@ static int parse_menu_choice(const char *text, int *value)
     return 1;
 }
 
+/*
+* Устанавливает настройки программы по умолчанию.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: заполняет settings.
+*/
 static void init_default_settings(AppSettings *settings)
 {
     strcpy(settings->input_path, DEFAULT_INPUT_PATH);
     settings->control = default_control_settings();
     settings->output_mode = OUTPUT_DETAILED;
     settings->error_mode = ERRORS_SKIP;
+    settings->q_count = 0;
 }
 
+/*
+* Выводит приветствие и назначение программы.
+* Параметры: нет.
+* Возвращаемое значение: нет.
+*/
 static void print_welcome(void)
 {
     puts("============================================================");
     puts("  Мониторинг технологического процесса (вариант 18)");
     puts("  Содержание примеси X: диапазон 0..30 %, штатный режим 0..8 %");
     puts("  Номинальный индикатор Q0 = 50.00; сигнал при |Q - Q0| > 10");
+    puts("  Статистика: Q[1..23] — средний |прирост|, max и min прирост");
     puts("============================================================");
 }
 
+/*
+* Выводит текущие настройки и число накопленных значений Q.
+* settings - текущие настройки программы.
+* Возвращаемое значение: нет.
+*/
 static void print_settings(const AppSettings *settings)
 {
     puts("");
@@ -134,8 +204,14 @@ static void print_settings(const AppSettings *settings)
     printf("  Режим ошибок: %s\n",
            settings->error_mode == ERRORS_STOP ? "остановиться на первой ошибке"
                                                : "пропускать некорректные записи");
+    printf("  Накоплено значений Q: %d\n", settings->q_count);
 }
 
+/*
+* Выводит главное меню программы.
+* Параметры: нет.
+* Возвращаемое значение: нет.
+*/
 static void print_menu(void)
 {
     puts("");
@@ -146,14 +222,20 @@ static void print_menu(void)
     puts("  4 - переключить режим вывода (краткий/подробный)");
     puts("  5 - переключить режим обработки ошибок");
     puts("  6 - сбросить настройки по умолчанию");
+    puts("  7 - рассчитать статистику по накопленным Q[1..23]");
     puts("  0 - выход");
 }
 
+/*
+* Выводит справку по использованию программы и формату файла.
+* program_name - имя исполняемого файла из argv[0].
+* Возвращаемое значение: нет.
+*/
 static void print_usage(const char *program_name)
 {
     printf("Использование:\n");
     printf("  %s                  — интерактивный режим (меню)\n", program_name);
-    printf("  %s <файл>           — обработать файл с настройками по умолчанию\n", program_name);
+    printf("  %s <файл>           — обработать файл и вывести статистику\n", program_name);
     printf("  %s --help           — показать эту справку\n", program_name);
     puts("");
     puts("Формат входного файла: одно число X (содержание примеси, %) в строке.");
@@ -161,6 +243,13 @@ static void print_usage(const char *program_name)
     puts("Десятичный разделитель — точка. Допустимый X: от -1 до 30.");
 }
 
+/*
+* Выводит сообщение об ошибке чтения записи файла.
+* line_number - номер строки файла; status - код ошибки;
+* x - разобранное значение X (для ошибок области определения и диапазона);
+* error_mode - режим обработки ошибок для выбора завершающей фразы.
+* Возвращаемое значение: нет.
+*/
 static void print_record_error(int line_number, ReadStatus status, double x,
                                ErrorMode error_mode)
 {
@@ -175,7 +264,14 @@ static void print_record_error(int line_number, ReadStatus status, double x,
     }
 }
 
-static int process_file(const AppSettings *settings)
+/*
+* Обрабатывает входной файл: читает записи, рассчитывает Q, выполняет контроль,
+* выводит состояние для каждого измерения и накапливает массив Q[].
+* settings - настройки программы; после обработки заполняются q_values и q_count.
+* Возвращает 0 при успешной обработке без ошибок и 1 при ошибке файла,
+* пустом файле или наличии некорректных записей.
+*/
+static int process_file(AppSettings *settings)
 {
     FILE *file = NULL;
     char line_header_printed = 0;
@@ -185,6 +281,7 @@ static int process_file(const AppSettings *settings)
     int line_number = 0;
     int processed = 0;
     int errors = 0;
+    int q_overflow = 0;
     int state_counts[3] = {0, 0, 0};
     ReadStatus status = READ_OK;
     ControlState state = STATE_NORMAL;
@@ -194,6 +291,7 @@ static int process_file(const AppSettings *settings)
         printf("Ошибка: не удалось открыть файл \"%s\".\n", settings->input_path);
         return 1;
     }
+    settings->q_count = 0;
 
     printf("\nОбработка файла: %s\n", settings->input_path);
     if (settings->output_mode == OUTPUT_DETAILED) {
@@ -228,6 +326,12 @@ static int process_file(const AppSettings *settings)
         state = check_state(x, q, &settings->control);
         state_counts[(int)state]++;
         processed++;
+        if (settings->q_count < MEASUREMENTS_NOMINAL) {
+            settings->q_values[settings->q_count] = q;
+            settings->q_count++;
+        } else {
+            q_overflow = 1;
+        }
         dq = fabs(q - settings->control.q_nominal);
 
         if (settings->output_mode == OUTPUT_DETAILED) {
@@ -253,13 +357,23 @@ static int process_file(const AppSettings *settings)
     printf("Состояния: НОРМА — %d; ПРЕДУПРЕЖДЕНИЕ — %d; ТРЕВОГА — %d.\n",
            state_counts[STATE_NORMAL], state_counts[STATE_WARNING],
            state_counts[STATE_ALARM]);
+    printf("Накоплено значений Q: %d.\n", settings->q_count);
+    if (q_overflow) {
+        puts("Внимание: массив Q вмещает 60 значений; сохранены первые 60.");
+    }
     if (processed != MEASUREMENTS_NOMINAL) {
         printf("Примечание: обработано %d из %d измерений, предусмотренных вариантом.\n",
                processed, MEASUREMENTS_NOMINAL);
     }
+    puts("Для расчёта статистики выберите пункт 7 меню.");
     return (errors > 0 || processed == 0) ? 1 : 0;
 }
 
+/*
+* Запрашивает новый путь к входному файлу и сохраняет его в настройках.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: меняет settings->input_path.
+*/
 static void prompt_change_path(AppSettings *settings)
 {
     char line[LINE_BUFFER_SIZE];
@@ -281,6 +395,12 @@ static void prompt_change_path(AppSettings *settings)
     printf("Новый путь: %s\n", settings->input_path);
 }
 
+/*
+* Запрашивает у пользователя числовое значение с возможностью оставить текущее.
+* title - подпись параметра; current - текущее значение;
+* result - указатель для записи введённого значения.
+* Возвращает 1 при успешном вводе (или пустом вводе) и 0 при ошибке/EOF.
+*/
 static int prompt_double_value(const char *title, double current, double *result)
 {
     char line[LINE_BUFFER_SIZE];
@@ -302,6 +422,11 @@ static int prompt_double_value(const char *title, double current, double *result
     return 1;
 }
 
+/*
+* Запрашивает и применяет новые параметры контроля с проверкой согласованности.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: при успехе меняет settings->control.
+*/
 static void prompt_change_control(AppSettings *settings)
 {
     ControlSettings candidate = settings->control;
@@ -350,6 +475,11 @@ static void prompt_change_control(AppSettings *settings)
     puts("Параметры контроля обновлены.");
 }
 
+/*
+* Переключает режим вывода измерений между подробным и кратким.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: меняет settings->output_mode.
+*/
 static void toggle_output_mode(AppSettings *settings)
 {
     settings->output_mode = (settings->output_mode == OUTPUT_DETAILED)
@@ -359,6 +489,11 @@ static void toggle_output_mode(AppSettings *settings)
            settings->output_mode == OUTPUT_DETAILED ? "подробный" : "краткий");
 }
 
+/*
+* Переключает режим обработки ошибок: пропускать записи или остановиться.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: меняет settings->error_mode.
+*/
 static void toggle_error_mode(AppSettings *settings)
 {
     settings->error_mode = (settings->error_mode == ERRORS_SKIP)
@@ -369,18 +504,78 @@ static void toggle_error_mode(AppSettings *settings)
                                                : "пропускать некорректные записи");
 }
 
+/*
+* Сбрасывает все настройки и накопленный массив Q к значениям по умолчанию.
+* settings - изменяемая структура настроек.
+* Возвращаемое значение: нет. Побочный эффект: перезаписывает settings.
+*/
 static void reset_settings(AppSettings *settings)
 {
     init_default_settings(settings);
-    puts("Настройки сброшены на значения по умолчанию.");
+    puts("Настройки сброшены на значения по умолчанию, массив Q очищен.");
 }
 
+/*
+* Выводит статистические характеристики накопленного массива Q по варианту 18.
+* Для расчёта используется интервал Q[1..23] (или меньше, если накоплено меньше
+* значений). Корректно обрабатывает пустой массив и единственное значение.
+* settings - настройки с накопленным массивом q_values и счётчиком q_count.
+* Возвращаемое значение: нет.
+*/
+static void show_statistics(const AppSettings *settings)
+{
+    int available = settings->q_count;
+    int analyzed = available;
+    Statistics stats;
+
+    puts("");
+    if (available == 0) {
+        puts("Статистический анализ: массив накопленных Q пуст.");
+        puts("Сначала обработайте файл (пункт 1), затем повторите расчёт статистики.");
+        return;
+    }
+    if (analyzed > STATS_INTERVAL_LENGTH) {
+        analyzed = STATS_INTERVAL_LENGTH;
+    }
+
+    puts("Статистический анализ накопленных значений Q (вариант 18)");
+    printf("Накоплено значений Q: %d; анализируется интервал Q[1..%d].\n",
+           available, analyzed);
+
+    if (analyzed == 1) {
+        printf("Одно значение Q[1] = %.4f: приросты между соседними значениями\n",
+               settings->q_values[0]);
+        puts("не определены, статистика не рассчитывается.");
+        return;
+    }
+    if (!calculate_statistics(settings->q_values, analyzed, &stats)) {
+        puts("Ошибка: недостаточно данных для расчёта статистики.");
+        return;
+    }
+
+    printf("Число приростов (Q[i+1] - Q[i]): %d\n", stats.increments_count);
+    printf("Средний абсолютный прирост: %.4f\n", stats.average_abs_increment);
+    printf("Максимальный прирост: %.4f\n", stats.max_increment);
+    printf("Минимальный прирост: %.4f\n", stats.min_increment);
+    printf("Среднее арифметическое Q[1] и Q[%d]: %.4f\n",
+           analyzed, average_two(settings->q_values[0], settings->q_values[analyzed - 1]));
+    if (available > STATS_INTERVAL_LENGTH) {
+        puts("Примечание: по варианту 18 используются только первые 23 значения Q.");
+    }
+}
+
+/*
+* Точка входа в программу: выбирает режим командной строки или интерактивное меню.
+* argc, argv - параметры командной строки.
+* Возвращает код завершения: 0 — успех, 1 — ошибка файла/данных, 2 — неверные аргументы.
+*/
 int main(int argc, char *argv[])
 {
     AppSettings settings;
     char line[LINE_BUFFER_SIZE];
     int running = 1;
     int choice = 0;
+    int result = 0;
 
     configure_console();
     init_default_settings(&settings);
@@ -396,7 +591,9 @@ int main(int argc, char *argv[])
                 return 2;
             }
             strcpy(settings.input_path, argv[1]);
-            return process_file(&settings);
+            result = process_file(&settings);
+            show_statistics(&settings);
+            return result;
         }
         print_usage(argv[0]);
         return 2;
@@ -434,6 +631,9 @@ int main(int argc, char *argv[])
                 break;
             case MENU_RESET:
                 reset_settings(&settings);
+                break;
+            case MENU_STATISTICS:
+                show_statistics(&settings);
                 break;
             case MENU_EXIT:
                 puts("Работа программы завершена.");
