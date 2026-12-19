@@ -7,6 +7,7 @@
 */
 
 #include "calculations.h"
+#include "dynamic_array.h"
 #include "statistics.h"
 
 #include <ctype.h>
@@ -38,8 +39,7 @@ typedef struct {
     ControlSettings control;                       /* параметры контроля */
     OutputMode output_mode;                        /* режим вывода измерений */
     ErrorMode error_mode;                          /* режим обработки ошибок */
-    double q_values[MEASUREMENTS_NOMINAL];         /* накопленный массив Q[] */
-    int q_count;                                   /* число накопленных значений Q */
+    DoubleArray q_values;                          /* динамический массив накопленных Q[] */
 } AppSettings;
 
 enum {
@@ -158,8 +158,9 @@ static int parse_menu_choice(const char *text, int *value)
 }
 
 /*
-* Устанавливает настройки программы по умолчанию.
-* settings - изменяемая структура настроек.
+* Устанавливает настройки программы по умолчанию и инициализирует пустой
+* динамический массив Q.
+* settings - изменяемая структура настроек (предварительно освобождённая).
 * Возвращаемое значение: нет. Побочный эффект: заполняет settings.
 */
 static void init_default_settings(AppSettings *settings)
@@ -168,7 +169,7 @@ static void init_default_settings(AppSettings *settings)
     settings->control = default_control_settings();
     settings->output_mode = OUTPUT_DETAILED;
     settings->error_mode = ERRORS_SKIP;
-    settings->q_count = 0;
+    (void)double_array_init(&settings->q_values, 0);
 }
 
 /*
@@ -182,7 +183,7 @@ static void print_welcome(void)
     puts("  Мониторинг технологического процесса (вариант 18)");
     puts("  Содержание примеси X: диапазон 0..30 %, штатный режим 0..8 %");
     puts("  Номинальный индикатор Q0 = 50.00; сигнал при |Q - Q0| > 10");
-    puts("  Статистика: Q[1..23] — средний |прирост|, max и min прирост");
+    puts("  Статистика: динамический массив Q[], Q[1..23] — средний |прирост|, max и min");
     puts("============================================================");
 }
 
@@ -204,7 +205,7 @@ static void print_settings(const AppSettings *settings)
     printf("  Режим ошибок: %s\n",
            settings->error_mode == ERRORS_STOP ? "остановиться на первой ошибке"
                                                : "пропускать некорректные записи");
-    printf("  Накоплено значений Q: %d\n", settings->q_count);
+    printf("  Накоплено значений Q: %d\n", (int)double_array_size(&settings->q_values));
 }
 
 /*
@@ -266,8 +267,9 @@ static void print_record_error(int line_number, ReadStatus status, double x,
 
 /*
 * Обрабатывает входной файл: читает записи, рассчитывает Q, выполняет контроль,
-* выводит состояние для каждого измерения и накапливает массив Q[].
-* settings - настройки программы; после обработки заполняются q_values и q_count.
+* выводит состояние для каждого измерения и накапливает Q[] в динамическом
+* массиве DoubleArray (буфер расширяется по мере поступления данных).
+* settings - настройки программы; после обработки заполняется settings->q_values.
 * Возвращает 0 при успешной обработке без ошибок и 1 при ошибке файла,
 * пустом файле или наличии некорректных записей.
 */
@@ -281,7 +283,6 @@ static int process_file(AppSettings *settings)
     int line_number = 0;
     int processed = 0;
     int errors = 0;
-    int q_overflow = 0;
     int state_counts[3] = {0, 0, 0};
     ReadStatus status = READ_OK;
     ControlState state = STATE_NORMAL;
@@ -291,7 +292,7 @@ static int process_file(AppSettings *settings)
         printf("Ошибка: не удалось открыть файл \"%s\".\n", settings->input_path);
         return 1;
     }
-    settings->q_count = 0;
+    double_array_clear(&settings->q_values);
 
     printf("\nОбработка файла: %s\n", settings->input_path);
     if (settings->output_mode == OUTPUT_DETAILED) {
@@ -326,11 +327,16 @@ static int process_file(AppSettings *settings)
         state = check_state(x, q, &settings->control);
         state_counts[(int)state]++;
         processed++;
-        if (settings->q_count < MEASUREMENTS_NOMINAL) {
-            settings->q_values[settings->q_count] = q;
-            settings->q_count++;
-        } else {
-            q_overflow = 1;
+        if (!double_array_push(&settings->q_values, q)) {
+            errors++;
+            printf("Строка %d: не удалось сохранить Q в динамическом массиве (нет памяти). %s\n",
+                   line_number,
+                   settings->error_mode == ERRORS_STOP ? "Обработка остановлена."
+                                                       : "Запись пропущена.");
+            if (settings->error_mode == ERRORS_STOP) {
+                break;
+            }
+            continue;
         }
         dq = fabs(q - settings->control.q_nominal);
 
@@ -357,10 +363,7 @@ static int process_file(AppSettings *settings)
     printf("Состояния: НОРМА — %d; ПРЕДУПРЕЖДЕНИЕ — %d; ТРЕВОГА — %d.\n",
            state_counts[STATE_NORMAL], state_counts[STATE_WARNING],
            state_counts[STATE_ALARM]);
-    printf("Накоплено значений Q: %d.\n", settings->q_count);
-    if (q_overflow) {
-        puts("Внимание: массив Q вмещает 60 значений; сохранены первые 60.");
-    }
+    printf("Накоплено значений Q: %d.\n", (int)double_array_size(&settings->q_values));
     if (processed != MEASUREMENTS_NOMINAL) {
         printf("Примечание: обработано %d из %d измерений, предусмотренных вариантом.\n",
                processed, MEASUREMENTS_NOMINAL);
@@ -505,32 +508,38 @@ static void toggle_error_mode(AppSettings *settings)
 }
 
 /*
-* Сбрасывает все настройки и накопленный массив Q к значениям по умолчанию.
+* Сбрасывает все настройки и освобождает динамический массив Q.
 * settings - изменяемая структура настроек.
-* Возвращаемое значение: нет. Побочный эффект: перезаписывает settings.
+* Возвращаемое значение: нет. Побочный эффект: освобождает память q_values
+* и перезаписывает settings значениями по умолчанию.
 */
 static void reset_settings(AppSettings *settings)
 {
+    double_array_destroy(&settings->q_values);
     init_default_settings(settings);
-    puts("Настройки сброшены на значения по умолчанию, массив Q очищен.");
+    puts("Настройки сброшены на значения по умолчанию, динамический массив Q очищен.");
 }
 
 /*
-* Выводит статистические характеристики накопленного массива Q по варианту 18.
-* Для расчёта используется интервал Q[1..23] (или меньше, если накоплено меньше
-* значений). Корректно обрабатывает пустой массив и единственное значение.
-* settings - настройки с накопленным массивом q_values и счётчиком q_count.
+* Выводит статистические характеристики динамического массива Q по варианту 18.
+* Данные берутся через double_array_const_data/double_array_size, расчёт выполняет
+* модуль statistics. Для расчёта используется интервал Q[1..23] (или меньше,
+* если накоплено меньше значений). Корректно обрабатывает пустой массив и
+* единственное значение. Дополнительно выводит сумму Q[1..n] функцией sum_elements.
+* settings - настройки с динамическим массивом q_values.
 * Возвращаемое значение: нет.
 */
 static void show_statistics(const AppSettings *settings)
 {
-    int available = settings->q_count;
+    const DoubleArray *q_array = &settings->q_values;
+    const double *values = double_array_const_data(q_array);
+    int available = (int)double_array_size(q_array);
     int analyzed = available;
     Statistics stats;
 
     puts("");
-    if (available == 0) {
-        puts("Статистический анализ: массив накопленных Q пуст.");
+    if (available == 0 || values == NULL) {
+        puts("Статистический анализ: динамический массив накопленных Q пуст.");
         puts("Сначала обработайте файл (пункт 1), затем повторите расчёт статистики.");
         return;
     }
@@ -544,21 +553,23 @@ static void show_statistics(const AppSettings *settings)
 
     if (analyzed == 1) {
         printf("Одно значение Q[1] = %.4f: приросты между соседними значениями\n",
-               settings->q_values[0]);
+               values[0]);
         puts("не определены, статистика не рассчитывается.");
         return;
     }
-    if (!calculate_statistics(settings->q_values, analyzed, &stats)) {
+    if (!calculate_statistics(q_array, &stats)) {
         puts("Ошибка: недостаточно данных для расчёта статистики.");
         return;
     }
 
-    printf("Число приростов (Q[i+1] - Q[i]): %d\n", stats.increments_count);
+    printf("Число приростов (Q[i+1] - Q[i]): %d\n", (int)stats.increments_count);
     printf("Средний абсолютный прирост: %.4f\n", stats.average_abs_increment);
     printf("Максимальный прирост: %.4f\n", stats.max_increment);
     printf("Минимальный прирост: %.4f\n", stats.min_increment);
     printf("Среднее арифметическое Q[1] и Q[%d]: %.4f\n",
-           analyzed, average_two(settings->q_values[0], settings->q_values[analyzed - 1]));
+           analyzed, average_two(values[0], values[analyzed - 1]));
+    printf("Сумма Q[1..%d] (sum_elements): %.4f\n",
+           analyzed, sum_elements(values, values + analyzed - 1));
     if (available > STATS_INTERVAL_LENGTH) {
         puts("Примечание: по варианту 18 используются только первые 23 значения Q.");
     }
@@ -583,19 +594,23 @@ int main(int argc, char *argv[])
     if (argc > 1) {
         if (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0) {
             print_usage(argv[0]);
+            double_array_destroy(&settings.q_values);
             return 0;
         }
         if (argc == 2 && argv[1][0] != '-') {
             if (strlen(argv[1]) >= MAX_PATH_LENGTH) {
                 puts("Ошибка: слишком длинный путь к файлу.");
+                double_array_destroy(&settings.q_values);
                 return 2;
             }
             strcpy(settings.input_path, argv[1]);
             result = process_file(&settings);
             show_statistics(&settings);
+            double_array_destroy(&settings.q_values);
             return result;
         }
         print_usage(argv[0]);
+        double_array_destroy(&settings.q_values);
         return 2;
     }
 
@@ -649,5 +664,6 @@ int main(int argc, char *argv[])
             break;
         }
     }
+    double_array_destroy(&settings.q_values);
     return 0;
 }
