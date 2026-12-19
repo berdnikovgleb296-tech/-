@@ -159,14 +159,20 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Headers\app.h" />
     <ClInclude Include="Headers\calculations.h" />
     <ClInclude Include="Headers\dynamic_array.h" />
+    <ClInclude Include="Headers\interface.h" />
+    <ClInclude Include="Headers\monitoring.h" />
     <ClInclude Include="Headers\statistics.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\main.c" />
+    <ClCompile Include="Source\app.c" />
     <ClCompile Include="Source\calculations.c" />
     <ClCompile Include="Source\dynamic_array.c" />
+    <ClCompile Include="Source\interface.c" />
+    <ClCompile Include="Source\monitoring.c" />
     <ClCompile Include="Source\statistics.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
