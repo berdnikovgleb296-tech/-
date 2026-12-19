@@ -17,9 +17,15 @@
     <ClCompile Include="Source\calculations.c">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
+    <ClCompile Include="Source\statistics.c">
+      <Filter>Исходные файлы</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Headers\calculations.h">
+      <Filter>Заголовочные файлы</Filter>
+    </ClInclude>
+    <ClInclude Include="Headers\statistics.h">
       <Filter>Заголовочные файлы</Filter>
     </ClInclude>
   </ItemGroup>
