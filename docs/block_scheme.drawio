@@ -23,7 +23,7 @@
         <mxCell id="c7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c4" target="c6">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c8" value="process_file(): открыть файл,&lt;br&gt;читать записи, Q = calc_q(X),&lt;br&gt;контроль, накопление Q[]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c8" value="process_file(): открыть файл,&lt;br&gt;читать записи, Q = calc_q(X),&lt;br&gt;контроль, double_array_push(Q)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="640" y="306" width="400" height="88" as="geometry" />
         </mxCell>
         <mxCell id="c9" value="Да" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c6" target="c8">
@@ -83,7 +83,7 @@
         <mxCell id="c27" value="Нет" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c22" target="c26">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c28" value="reset_settings():&lt;br&gt;сбросить настройки, очистить Q[]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c28" value="reset_settings():&lt;br&gt;сбросить настройки, освободить Q[]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="640" y="1056" width="400" height="88" as="geometry" />
         </mxCell>
         <mxCell id="c29" value="Да" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c26" target="c28">
@@ -95,7 +95,7 @@
         <mxCell id="c31" value="Нет" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c26" target="c30">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c32" value="show_statistics():&lt;br&gt;рассчитать статистику по Q[1..23]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c32" value="show_statistics():&lt;br&gt;статистика по Q[1..23] (statistics.c)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="640" y="1206" width="400" height="88" as="geometry" />
         </mxCell>
         <mxCell id="c33" value="Да" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c30" target="c32">

@@ -11,26 +11,26 @@
         <mxCell id="c3" value="Начало расчёта статистики" style="ellipse;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=15;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="300" y="60" width="220" height="62" as="geometry" />
         </mxCell>
-        <mxCell id="c4" value="Вход: накопленный массив Q[] и q_count" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c4" value="Вход: динамический массив DoubleArray Q[]" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="170" y="150" width="460" height="70" as="geometry" />
         </mxCell>
         <mxCell id="c5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c4">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c6" value="q_count == 0?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=15;fontColor=#1f2d1f;" vertex="1" parent="1">
-          <mxGeometry x="180" y="250" width="440" height="100" as="geometry" />
+        <mxCell id="c6" value="double_array_size(Q) == 0?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=15;fontColor=#1f2d1f;" vertex="1" parent="1">
+          <mxGeometry x="170" y="250" width="460" height="100" as="geometry" />
         </mxCell>
         <mxCell id="c7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c4" target="c6">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c8" value="Вывод: массив накопленных Q пуст" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c8" value="Вывод: динамический массив Q пуст" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="680" y="255" width="360" height="90" as="geometry" />
         </mxCell>
         <mxCell id="c9" value="Да" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c6" target="c8">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c10" value="analyzed = min(q_count, 23)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
-          <mxGeometry x="190" y="390" width="420" height="64" as="geometry" />
+        <mxCell id="c10" value="analyzed = min(double_array_size(Q), 23)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+          <mxGeometry x="180" y="390" width="440" height="64" as="geometry" />
         </mxCell>
         <mxCell id="c11" value="Нет" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c6" target="c10">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
@@ -47,7 +47,7 @@
         <mxCell id="c15" value="Да" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c12" target="c14">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c16" value="calculate_statistics(Q, analyzed, &amp;amp;stats)&lt;br&gt;average_abs_increment, max_increment, min_increment" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c16" value="calculate_statistics(&amp;amp;Q, &amp;amp;stats)&lt;br&gt;average_abs_increment, max_increment, min_increment" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fixedSize=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="150" y="635" width="500" height="80" as="geometry" />
         </mxCell>
         <mxCell id="c17" value="Нет" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c12" target="c16">
@@ -59,7 +59,7 @@
         <mxCell id="c19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c16" target="c18">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="c20" value="Вывод: среднее Q[1] и Q[analyzed]&lt;br&gt;average_two(Q[1], Q[analyzed])" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
+        <mxCell id="c20" value="Вывод: среднее Q[1] и Q[analyzed] (average_two),&lt;br&gt;сумма Q[1..analyzed] (sum_elements)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b7d3b0;strokeColor=#4f6f4f;strokeWidth=2;fontFamily=Segoe UI;fontSize=14;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="150" y="890" width="500" height="76" as="geometry" />
         </mxCell>
         <mxCell id="c21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3f5f3f;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c18" target="c20">

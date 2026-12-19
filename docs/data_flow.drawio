@@ -41,8 +41,8 @@
         <mxCell id="c13" value="Поток статистики (КТ4 / этап 4 КП): Q[] → заданный интервал → STATISTICS" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Segoe UI;fontColor=#1f2d1f;fontSize=17;fontStyle=1;align=left;" vertex="1" parent="1">
           <mxGeometry x="30" y="380" width="900" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="c14" value="Q[]&lt;br&gt;массив накопленных Q&lt;br&gt;для измерений 1..N" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef4ec;strokeColor=#4f6f4f;strokeWidth=1.5;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;" vertex="1" parent="1">
-          <mxGeometry x="30" y="475" width="230" height="110" as="geometry" />
+        <mxCell id="c14" value="Q[]&lt;br&gt;динамический массив DoubleArray&lt;br&gt;накопленные Q (dynamic_array.c)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef4ec;strokeColor=#4f6f4f;strokeWidth=1.5;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;" vertex="1" parent="1">
+          <mxGeometry x="30" y="475" width="240" height="110" as="geometry" />
         </mxCell>
         <mxCell id="c15" value="Заданный интервал&lt;br&gt;Q[1..23]&lt;br&gt;по варианту 18" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef4ec;strokeColor=#4f6f4f;strokeWidth=1.5;fontFamily=Segoe UI;fontSize=13;fontColor=#1f2d1f;" vertex="1" parent="1">
           <mxGeometry x="310" y="475" width="270" height="110" as="geometry" />
