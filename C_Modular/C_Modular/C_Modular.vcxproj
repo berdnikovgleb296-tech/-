@@ -160,11 +160,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Headers\calculations.h" />
+    <ClInclude Include="Headers\dynamic_array.h" />
     <ClInclude Include="Headers\statistics.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\main.c" />
     <ClCompile Include="Source\calculations.c" />
+    <ClCompile Include="Source\dynamic_array.c" />
     <ClCompile Include="Source\statistics.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
